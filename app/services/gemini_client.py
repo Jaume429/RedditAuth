@@ -39,7 +39,7 @@ class GeminiClient:
         prompt = PROMPT_TEMPLATE.format(
             subreddit=post.subreddit,
             title=post.title.strip(),
-            body=(post.body or "").strip(),
+            body=self._truncate_text((post.body or "").strip()),
         )
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
@@ -91,3 +91,8 @@ class GeminiClient:
             raise ValueError(f"Gemini did not return valid JSON: {text}")
 
         return json.loads(cleaned[start : end + 1])
+
+    def _truncate_text(self, value: str) -> str:
+        if len(value) <= self.settings.max_post_body_chars:
+            return value
+        return value[: self.settings.max_post_body_chars].rstrip() + "..."

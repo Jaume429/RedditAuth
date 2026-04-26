@@ -1,37 +1,49 @@
 # Reddit Opportunity Detector
 
-A lightweight automated system that scans selected subreddits, uses Gemini Flash to classify relevant posts, and shows matching opportunities in a mobile-friendly dashboard.
+Read-only Reddit monitoring tool built with FastAPI, PRAW, and Gemini classification.
 
-## Stack
+This project is designed as an external application that:
 
-- Python 3.14
-- FastAPI for the web app and API
-- Reddit public RSS feeds for unauthenticated fetching, with optional PRAW fallback if Reddit blocks public requests
-- Gemini Flash (`gemini-2.0-flash`) for post classification
-- Jinja2 + plain CSS for a clean, minimal dashboard
+- Uses Reddit's OAuth API through PRAW in `read_only` mode
+- Reads only public posts from a small allowlist of subreddits
+- Never votes, comments, posts, messages users, or accesses private Reddit account data
+- Uses a unique, descriptive Reddit `User-Agent`
+- Stores only the minimum local data needed to avoid duplicate processing and review matches
+
+## Compliance Summary
+
+- Reddit access is performed through authenticated API requests, not browser scraping.
+- The app requires `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, and a compliant `REDDIT_USER_AGENT`.
+- The default `User-Agent` format enforced by the app is:
+  `platform:app_id:version (by /u/reddit_username)`
+- The app runs in read-only mode with PRAW.
+- The app sends only public subreddit name, post title, and a truncated portion of self-post text to Gemini for classification.
+- The app does not train any local AI models on Reddit content.
+- Seen post IDs are retained for 30 days by default.
+- Detected opportunities are retained for 30 days by default.
+- The dashboard exposes a privacy policy at `/privacy`.
 
 ## What It Does
 
-- Monitors:
-  - `r/SaaS`
-  - `r/SideProject`
-  - `r/Entrepreneur`
-  - `r/webdev`
-  - `r/VibeCoding`
-  - `r/ChatGPTCoding`
-  - `r/learnprogramming`
-  - `r/programming`
-  - `r/startups`
-- Fetches the latest posts from each subreddit via Reddit API
-- Tries to fetch the latest posts from each subreddit via Reddit's public RSS feeds
-- Can fall back to Reddit API credentials if public unauthenticated requests are blocked
-- Sends each unseen post to Gemini Flash with your opportunity-detection prompt
-- Stores already-seen Reddit post IDs so the same post is not processed twice
-- Persists detected opportunities to disk
-- Runs an automatic refresh every 2 hours
-- Exposes:
-  - `/` for the dashboard
-  - `/api/opportunities` for JSON output
+- Monitors a fixed list of public subreddits relevant to developer tooling
+- Fetches recent new posts through Reddit's API
+- Classifies posts as possible human follow-up opportunities
+- Stores lightweight match records locally for review in a dashboard
+- Refreshes on a controlled schedule every 2 hours by default
+
+## Data Minimization
+
+The app stores:
+
+- Seen Reddit post IDs with timestamps, to prevent duplicate processing
+- For matched posts only: post ID, subreddit, title, permalink, created time, detected time, classification reason, and suggested response angle
+
+The app does not persist:
+
+- Reddit access tokens
+- Private Reddit account data
+- Votes, subscriptions, messages, or mod actions
+- Full post bodies in its local opportunity store
 
 ## Setup
 
@@ -54,12 +66,16 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-4. Fill in `.env` with:
+4. Fill in `.env`:
 
 ```env
-REDDIT_CLIENT_ID=
-REDDIT_CLIENT_SECRET=
-REDDIT_USER_AGENT=
+REDDIT_CLIENT_ID=your_reddit_client_id
+REDDIT_CLIENT_SECRET=your_reddit_client_secret
+REDDIT_USERNAME=your_reddit_username
+REDDIT_APP_ID=redditauth
+APP_VERSION=1.0.0
+REDDIT_USER_AGENT=web:redditauth:1.0.0 (by /u/your_reddit_username)
+APP_CONTACT_EMAIL=you@example.com
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
@@ -69,26 +85,19 @@ GEMINI_API_KEY=your_gemini_api_key
 uvicorn app.main:app --reload
 ```
 
-6. Open the dashboard:
+6. Open:
 
-[http://127.0.0.1:8000](http://127.0.0.1:8000)
+- Dashboard: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- Privacy policy: [http://127.0.0.1:8000/privacy](http://127.0.0.1:8000/privacy)
 
-## Getting a Gemini API Key
+## Notes For Reddit Review
 
-1. Open [https://aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey).
-2. Create an API key.
-3. Paste it into `GEMINI_API_KEY` in your `.env` file.
+- This app is intended for monitoring public discussions and surfacing possible posts for later manual review by the operator.
+- Any eventual comment or outreach remains a separate, manual human action outside this app.
+- No automated posting behavior is implemented in this repository.
+- If a deployment is no longer needed, the local JSON files under `data/` can be deleted to remove retained records.
 
-## How Duplicate Tracking Works
+## Project Files
 
-- `data/seen_posts.json` stores every Reddit post ID that has already been processed
-- `data/opportunities.json` stores the dashboard results
-- These files are created automatically on first run
-
-## Notes
-
-- This app first tries to read public subreddit posts without Reddit API keys.
-- In some environments Reddit blocks unauthenticated server-side requests with `403`, so the Reddit credentials are optional but recommended for reliable automation.
-- The app performs one refresh immediately on startup, then every 2 hours after that.
-- If Gemini or Reddit returns an error, the dashboard shows the latest error message.
-- No login is required for the dashboard.
+- [Privacy policy](./PRIVACY.md)
+- [Reddit API compliance notes](./REDDIT_API_COMPLIANCE.md)

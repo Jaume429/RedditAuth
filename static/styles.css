@@ -72,7 +72,8 @@ h1 {
 
 .status-card,
 .opportunity-card,
-.empty-state {
+.empty-state,
+.policy-section {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 24px;
@@ -152,6 +153,38 @@ a:hover {
 
 .error {
   color: var(--danger);
+}
+
+.site-footer {
+  margin-top: 2rem;
+  color: var(--muted);
+}
+
+.site-footer p {
+  margin: 0.35rem 0;
+}
+
+.policy-page {
+  max-width: 900px;
+}
+
+.policy-hero {
+  margin-bottom: 1.5rem;
+}
+
+.policy-section {
+  margin-bottom: 1rem;
+}
+
+.policy-section h2 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  font-size: 1.2rem;
+}
+
+.policy-section p {
+  line-height: 1.7;
+  margin: 0 0 0.85rem;
 }
 
 @media (max-width: 800px) {

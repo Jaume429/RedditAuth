@@ -5,13 +5,15 @@ import logging
 from dataclasses import dataclass, field
 
 from app.config import Settings
-from app.models import Opportunity, utc_now_iso
+from app.models import Opportunity, SeenPost, utc_now_iso
 from app.services.gemini_client import GeminiClient
 from app.services.reddit_client import RedditClient
 from app.storage import (
     ensure_data_files,
     load_opportunities,
     load_seen_posts,
+    prune_opportunities,
+    prune_seen_posts,
     save_opportunities,
     save_seen_posts,
 )
@@ -43,8 +45,14 @@ class OpportunityDetector:
             self.state.refresh_in_progress = True
             self.state.last_error = None
             try:
-                seen_posts = load_seen_posts(self.settings.seen_posts_path)
-                opportunities = load_opportunities(self.settings.opportunities_path)
+                seen_posts = prune_seen_posts(
+                    load_seen_posts(self.settings.seen_posts_path),
+                    self.settings.seen_posts_retention_days,
+                )
+                opportunities = prune_opportunities(
+                    load_opportunities(self.settings.opportunities_path),
+                    self.settings.opportunities_retention_days,
+                )
                 existing_ids = {item.post_id for item in opportunities}
 
                 latest_posts = await asyncio.to_thread(self.reddit.fetch_latest_posts)
@@ -64,19 +72,16 @@ class OpportunityDetector:
                                 post_id=post.id,
                                 subreddit=post.subreddit,
                                 title=post.title,
-                                body=post.body,
                                 reason=result.reason,
                                 suggested_angle=result.suggested_angle,
-                                url=post.url,
                                 permalink=post.permalink,
-                                author=post.author,
                                 created_utc=post.created_utc,
                                 detected_at=utc_now_iso(),
                             )
                         )
                         existing_ids.add(post.id)
 
-                    seen_posts.add(post.id)
+                    seen_posts[post.id] = SeenPost(post_id=post.id, seen_at=utc_now_iso())
 
                 opportunities.sort(key=lambda item: item.detected_at, reverse=True)
                 save_seen_posts(self.settings.seen_posts_path, seen_posts)

@@ -73,6 +73,22 @@ async def dashboard(request: Request) -> HTMLResponse:
     )
 
 
+@app.get("/privacy", response_class=HTMLResponse)
+async def privacy_policy(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "privacy.html",
+        {
+            "contact_email": settings.app_contact_email,
+            "reddit_username": settings.reddit_username,
+            "opportunities_retention_days": settings.opportunities_retention_days,
+            "seen_posts_retention_days": settings.seen_posts_retention_days,
+            "max_post_body_chars": settings.max_post_body_chars,
+            "subreddits": settings.subreddits,
+        },
+    )
+
+
 @app.get("/api/opportunities", response_class=JSONResponse)
 async def list_opportunities() -> JSONResponse:
     dashboard_state = app.state.dashboard_state

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page policy-page">
+    <section class="policy-hero">
+      <p class="eyebrow">Privacy Policy</p>
+      <h1>How this app handles Reddit data.</h1>
+      <p class="lede">This app reads public Reddit posts from selected subreddits, classifies them for relevance, and shows matching posts in a private dashboard.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>What the app accesses</h2>
+      <p>Public post data from these subreddits:</p>
+      <p class="lede">
+        {% for subreddit in subreddits %}
+          <span class="pill">r/{{ subreddit }}</span>
+        {% endfor %}
+      </p>
+      <p>The app only reads new public submissions. It does not access private Reddit account data, private messages, votes, saved items, subscriptions, or moderator mail.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>How the data is used</h2>
+      <p>The app sends a post's subreddit, title, and up to {{ max_post_body_chars }} characters of public self-post text to the configured Gemini API in order to classify whether the post may be relevant for a human follow-up.</p>
+      <p>The app does not train its own models on Reddit content and does not submit comments, votes, messages, or posts to Reddit.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>What is stored</h2>
+      <p>The app stores a rolling list of seen Reddit post IDs for {{ seen_posts_retention_days }} days to avoid reprocessing the same posts.</p>
+      <p>For detected opportunities, the app stores the Reddit post ID, subreddit, title, permalink, classification reason, suggested response angle, creation timestamp, and detection timestamp for up to {{ opportunities_retention_days }} days.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>Data sharing</h2>
+      <p>Public Reddit post text is shared only with the configured Gemini API provider for classification and with the app operator through the dashboard. The app is not designed to sell Reddit data or redistribute bulk Reddit content.</p>
+    </section>
+
+    <section class="policy-section">
+      <h2>Contact</h2>
+      {% if contact_email %}
+        <p>Questions or deletion requests: {{ contact_email }}</p>
+      {% elif reddit_username %}
+        <p>Questions or deletion requests: contact the app operator on Reddit at /u/{{ reddit_username }}</p>
+      {% else %}
+        <p>Questions or deletion requests: contact the app operator through the repository listed for this application.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
