@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reddit Opportunity Detector</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Automated Reddit Opportunity Detector</p>
+        <h1>Find posts where your Claude Code guide can genuinely help.</h1>
+        <p class="lede">
+          Monitoring
+          {% for subreddit in subreddits %}
+            <span class="pill">r/{{ subreddit }}</span>
+          {% endfor %}
+        </p>
+      </div>
+      <div class="status-card">
+        <p><strong>Refresh cadence:</strong> every {{ refresh_interval_hours }} hours</p>
+        <p><strong>Last refresh:</strong> <span id="last-refresh">{{ last_refresh or "Not yet refreshed" }}</span></p>
+        <p><strong>Status:</strong> <span id="refresh-status">{{ "Refreshing" if refresh_in_progress else "Idle" }}</span></p>
+        {% if last_error %}
+          <p class="error" id="last-error">{{ last_error }}</p>
+        {% else %}
+          <p class="muted" id="last-error">No errors reported.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="opportunities">
+      <div class="section-header">
+        <h2>Detected Opportunities</h2>
+        <p id="opportunity-count">{{ opportunities|length }} posts worth reviewing</p>
+      </div>
+
+      <div id="opportunity-list" class="card-grid">
+        {% if opportunities %}
+          {% for item in opportunities %}
+            <article class="opportunity-card">
+              <div class="card-top">
+                <span class="subreddit">r/{{ item.subreddit }}</span>
+                <span class="timestamp">{{ item.detected_at }}</span>
+              </div>
+              <h3>{{ item.title }}</h3>
+              <p><strong>Why it matches:</strong> {{ item.reason }}</p>
+              <p><strong>Suggested angle:</strong> {{ item.suggested_angle }}</p>
+              <a href="{{ item.permalink }}" target="_blank" rel="noreferrer">Open Reddit post</a>
+            </article>
+          {% endfor %}
+        {% else %}
+          <article class="empty-state">
+            <h3>No opportunities detected yet.</h3>
+            <p>The scanner will keep checking the monitored subreddits every 2 hours.</p>
+          </article>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function refreshDashboard() {
+      try {
+        const response = await fetch("/api/opportunities", { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error("Failed to fetch dashboard data.");
+        }
+        const data = await response.json();
+        document.getElementById("last-refresh").textContent = data.last_refresh || "Not yet refreshed";
+        document.getElementById("refresh-status").textContent = data.refresh_in_progress ? "Refreshing" : "Idle";
+        document.getElementById("opportunity-count").textContent = `${data.opportunities.length} posts worth reviewing`;
+
+        const errorElement = document.getElementById("last-error");
+        if (data.last_error) {
+          errorElement.textContent = data.last_error;
+          errorElement.className = "error";
+        } else {
+          errorElement.textContent = "No errors reported.";
+          errorElement.className = "muted";
+        }
+
+        const list = document.getElementById("opportunity-list");
+        if (data.opportunities.length === 0) {
+          list.innerHTML = `
+            <article class="empty-state">
+              <h3>No opportunities detected yet.</h3>
+              <p>The scanner will keep checking the monitored subreddits every 2 hours.</p>
+            </article>
+          `;
+          return;
+        }
+
+        list.innerHTML = data.opportunities.map((item) => `
+          <article class="opportunity-card">
+            <div class="card-top">
+              <span class="subreddit">r/${item.subreddit}</span>
+              <span class="timestamp">${item.detected_at}</span>
+            </div>
+            <h3>${escapeHtml(item.title)}</h3>
+            <p><strong>Why it matches:</strong> ${escapeHtml(item.reason)}</p>
+            <p><strong>Suggested angle:</strong> ${escapeHtml(item.suggested_angle)}</p>
+            <a href="${item.permalink}" target="_blank" rel="noreferrer">Open Reddit post</a>
+          </article>
+        `).join("");
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    function escapeHtml(value) {
+      const div = document.createElement("div");
+      div.textContent = value;
+      return div.innerHTML;
+    }
+
+    refreshDashboard();
+    setInterval(refreshDashboard, 300000);
+  </script>
+</body>
+</html>
